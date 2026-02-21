@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antithesis — Your Musical Opposite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Variables ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #080808;
+      --surface:    #111111;
+      --border:     #1f1f1f;
+      --accent:     #c8f53b;   /* electric lime */
+      --accent-dim: #8aaa28;
+      --muted:      #555;
+      --text:       #e8e8e8;
+      --danger:     #ff4d4d;
+      --font-head:  'Bebas Neue', sans-serif;
+      --font-body:  'DM Sans', sans-serif;
+      --radius:     8px;
+      --glow: 0 0 24px rgba(200, 245, 59, 0.18);
+    }
+
+    html { font-size: 16px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 300;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Grain overlay ──────────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: .5;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    header {
+      padding: 56px 0 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .wordmark {
+      font-family: var(--font-head);
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      letter-spacing: .04em;
+      color: var(--accent);
+      text-shadow: var(--glow);
+      line-height: 1;
+    }
+
+    .wordmark span { color: var(--text); }
+
+    .tagline {
+      font-size: 0.78rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+
+    /* ── Status pill ─────────────────────────────────────────────────────── */
+    #status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.72rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--muted);
+      transition: all .3s;
+    }
+
+    #status-pill.ok { border-color: var(--accent-dim); color: var(--accent); }
+    #status-pill.ok .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    #status-pill.err { border-color: var(--danger); color: var(--danger); }
+    #status-pill.err .dot { background: var(--danger); }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    /* ── Main ────────────────────────────────────────────────────────────── */
+    main { padding: 48px 0 80px; }
+
+    section + section { margin-top: 56px; }
+
+    .section-label {
+      font-size: 0.68rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* ── Search form ─────────────────────────────────────────────────────── */
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 640px) {
+      .search-row { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .field input:focus { border-color: var(--accent); }
+    .field input::placeholder { color: var(--muted); }
+
+    .btn {
+      padding: 11px 28px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0a;
+    }
+    .btn-primary:hover { background: #d9ff44; box-shadow: var(--glow); }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+    /* ── Genre chips ─────────────────────────────────────────────────────── */
+    .genre-hint {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 0.72rem;
+      padding: 4px 11px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s;
+      background: transparent;
+      font-family: var(--font-body);
+    }
+
+    .chip:hover { border-color: var(--accent-dim); color: var(--accent); }
+
+    /* ── Results ─────────────────────────────────────────────────────────── */
+    #results { display: flex; flex-direction: column; gap: 40px; }
+
+    .result-group {}
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .input-tag {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+
+    .arrow { color: var(--accent); font-size: 1.2rem; }
+
+    .opp-tag {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      letter-spacing: .04em;
+      color: var(--accent);
+    }
+
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Track card ──────────────────────────────────────────────────────── */
+    .track-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color .2s, transform .2s;
+      position: relative;
+    }
+
+    .track-card:hover {
+      border-color: var(--accent-dim);
+      transform: translateY(-3px);
+    }
+
+    .track-card.playing { border-color: var(--accent); box-shadow: var(--glow); }
+
+    .track-art {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+      background: #1a1a1a;
+    }
+
+    .play-icon {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(0,0,0,.75);
+      border-radius: 50%;
+      width: 46px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      transition: transform .2s;
+    }
+
+    .track-card:hover .play-icon,
+    .track-card.playing .play-icon { transform: translate(-50%, -50%) scale(1); }
+
+    .track-info {
+      padding: 10px 12px 12px;
+    }
+
+    .track-name {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-artist {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .no-preview {
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-top: 4px;
+      opacity: .6;
+    }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-row {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--muted); font-size: 0.9rem; padding: 24px 0;
+    }
+
+    /* ── Error box ───────────────────────────────────────────────────────── */
+    .error-box {
+      background: rgba(255,77,77,.08);
+      border: 1px solid rgba(255,77,77,.3);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      color: #ff8080;
+      font-size: 0.88rem;
+    }
+
+    /* ── Now-playing bar ─────────────────────────────────────────────────── */
+    #now-playing {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(10, 10, 10, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+      transform: translateY(100%);
+      transition: transform .35s cubic-bezier(.22,1,.36,1);
+    }
+
+    #now-playing.visible { transform: translateY(0); }
+
+    #np-art {
+      width: 44px; height: 44px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    #np-info { flex: 1; min-width: 0; }
+
+    #np-name {
+      font-size: 0.88rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #np-artist { font-size: 0.75rem; color: var(--muted); }
+
+    #np-audio { display: none; }
+
+    .np-controls { display: flex; align-items: center; gap: 14px; }
+
+    #np-progress {
+      width: 160px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    #np-bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width .5s linear;
+    }
+
+    .np-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+      transition: color .15s;
+    }
+    .np-btn:hover { color: var(--accent); }
+
+    #np-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    #np-close:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ── Header ── -->
+  <header>
+    <div>
+      <div class="wordmark">Anti<span>thesis</span></div>
+      <div class="tagline">Discover your musical opposite</div>
+    </div>
+    <div id="status-pill">
+      <span class="dot"></span>
+      <span id="status-text">Checking…</span>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <main>
+
+    <!-- Search -->
+    <section>
+      <div class="section-label">Enter up to 3 genres or artists</div>
+
+      <div class="search-row">
+        <div class="field">
+          <label>Genre 1</label>
+          <input id="g1" type="text" placeholder="e.g. pop" />
+        </div>
+        <div class="field">
+          <label>Genre 2 (optional)</label>
+          <input id="g2" type="text" placeholder="e.g. jazz" />
+        </div>
+        <div class="field">
+          <label>Genre 3 (optional)</label>
+          <input id="g3" type="text" placeholder="e.g. classical" />
+        </div>
+        <button class="btn btn-primary" id="search-btn" onclick="doSearch()">
+          Flip It
+        </button>
+      </div>
+
+      <div class="genre-hint" id="chips"></div>
+    </section>
+
+    <!-- Results -->
+    <section id="results-section" style="display:none">
+      <div class="section-label">Antithesis tracks</div>
+      <div id="results"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── Now-playing bar ── -->
+<div id="now-playing">
+  <img id="np-art" src="" alt="Album art" />
+  <div id="np-info">
+    <div id="np-name">—</div>
+    <div id="np-artist">—</div>
+  </div>
+  <div class="np-controls">
+    <div id="np-progress"><div id="np-bar"></div></div>
+    <button class="np-btn" id="np-play-pause" onclick="togglePlayPause()">⏸</button>
+    <button id="np-close" onclick="stopPlayer()">✕</button>
+  </div>
+  <audio id="np-audio"></audio>
+</div>
+
+<script>
+/* ── Suggested genre chips ───────────────────────────────────────────────── */
+const SUGGESTIONS = [
+  "pop","jazz","rock","metal","country","blues","folk","edm","rnb","classical"
+];
+
+const chipsEl = document.getElementById("chips");
+SUGGESTIONS.forEach(g => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = g;
+  b.onclick = () => fillNextEmpty(g);
+  chipsEl.appendChild(b);
+});
+
+function fillNextEmpty(val) {
+  for (const id of ["g1","g2","g3"]) {
+    const el = document.getElementById(id);
+    if (!el.value) { el.value = val; return; }
+  }
+  document.getElementById("g1").value = val;
+}
+
+/* ── Auth status ─────────────────────────────────────────────────────────── */
+async function checkStatus() {
+  const pill = document.getElementById("status-pill");
+  const text = document.getElementById("status-text");
+  try {
+    const res = await fetch("/api/auth/status");
+    const data = await res.json();
+    if (data.authenticated) {
+      pill.className = "ok";
+      text.textContent = `Auth · ${data.expiresInSeconds}s`;
+    } else {
+      // Trigger a token fetch on first load
+      await fetch("/api/auth/refresh", { method: "POST" });
+      const res2 = await fetch("/api/auth/status");
+      const d2 = await res2.json();
+      pill.className = d2.authenticated ? "ok" : "err";
+      text.textContent = d2.authenticated
+        ? `Auth · ${d2.expiresInSeconds}s`
+        : "Auth failed";
+    }
+  } catch {
+    pill.className = "err";
+    text.textContent = "Offline";
+  }
+}
+checkStatus();
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+async function doSearch() {
+  const genres = ["g1","g2","g3"]
+    .map(id => document.getElementById(id).value.trim())
+    .filter(Boolean);
+
+  if (!genres.length) {
+    alert("Enter at least one genre.");
+    return;
+  }
+
+  const btn = document.getElementById("search-btn");
+  const section = document.getElementById("results-section");
+  const results = document.getElementById("results");
+
+  btn.disabled = true;
+  section.style.display = "block";
+  results.innerHTML = `
+    <div class="loading-row">
+      <div class="spinner"></div>
+      Finding your antithesis…
+    </div>`;
+
+  try {
+    const res = await fetch(
+      `/api/search/antithesis?genres=${encodeURIComponent(genres.join(","))}&limit=5`
+    );
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error ?? "Request failed");
+
+    results.innerHTML = "";
+
+    for (const group of data.results) {
+      const el = document.createElement("div");
+      el.className = "result-group";
+      el.innerHTML = `
+        <div class="result-header">
+          <span class="input-tag">${esc(group.originalInput)}</span>
+          <span class="arrow">↔</span>
+          <span class="opp-tag">${esc(group.antithesisGenre)}</span>
+        </div>
+        <div class="track-grid" id="grid-${esc(group.originalInput)}"></div>
+      `;
+      results.appendChild(el);
+
+      const grid = el.querySelector(".track-grid");
+      for (const t of group.tracks) {
+        grid.appendChild(buildCard(t));
+      }
+    }
+  } catch (err) {
+    results.innerHTML = `<div class="error-box">⚠ ${esc(err.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Track card builder ──────────────────────────────────────────────────── */
+function buildCard(t) {
+  const div = document.createElement("div");
+  div.className = "track-card";
+  div.id = "card-" + t.id;
+  div.dataset.id = t.id;
+
+  const art = t.albumArt
+    ? `<img class="track-art" src="${esc(t.albumArt)}" alt="" loading="lazy" />`
+    : `<div class="track-art" style="background:#181818;"></div>`;
+
+  div.innerHTML = `
+    ${art}
+    <div class="play-icon">${t.previewUrl ? "▶" : "🔗"}</div>
+    <div class="track-info">
+      <div class="track-name">${esc(t.name)}</div>
+      <div class="track-artist">${esc(t.artist)}</div>
+      ${!t.previewUrl
+        ? `<div class="no-preview">no preview</div>`
+        : ""}
+    </div>
+  `;
+
+  div.onclick = () => {
+    if (t.previewUrl) playTrack(t);
+    else window.open(t.spotifyUrl, "_blank");
+  };
+
+  return div;
+}
+
+/* ── Player ──────────────────────────────────────────────────────────────── */
+let currentId = null;
+const audio = document.getElementById("np-audio");
+const npBar  = document.getElementById("np-bar");
+
+audio.addEventListener("timeupdate", () => {
+  if (audio.duration) {
+    npBar.style.width = (audio.currentTime / audio.duration * 100) + "%";
+  }
+});
+
+audio.addEventListener("ended", stopPlayer);
+
+function playTrack(t) {
+  // If same track, toggle
+  if (currentId === t.id) { togglePlayPause(); return; }
+
+  // Deactivate old card
+  if (currentId) {
+    const old = document.getElementById("card-" + currentId);
+    if (old) old.classList.remove("playing");
+  }
+
+  currentId = t.id;
+  document.getElementById("card-" + t.id)?.classList.add("playing");
+
+  document.getElementById("np-art").src    = t.albumArt ?? "";
+  document.getElementById("np-name").textContent   = t.name;
+  document.getElementById("np-artist").textContent = t.artist;
+  document.getElementById("np-play-pause").textContent = "⏸";
+  document.getElementById("now-playing").classList.add("visible");
+
+  audio.src = t.previewUrl;
+  audio.play().catch(() => {});
+  npBar.style.width = "0%";
+}
+
+function togglePlayPause() {
+  if (audio.paused) {
+    audio.play();
+    document.getElementById("np-play-pause").textContent = "⏸";
+  } else {
+    audio.pause();
+    document.getElementById("np-play-pause").textContent = "▶";
+  }
+}
+
+function stopPlayer() {
+  audio.pause();
+  audio.src = "";
+  document.getElementById("now-playing").classList.remove("visible");
+  if (currentId) {
+    document.getElementById("card-" + currentId)?.classList.remove("playing");
+    currentId = null;
+  }
+  npBar.style.width = "0%";
+}
+
+/* ── Enter key ───────────────────────────────────────────────────────────── */
+["g1","g2","g3"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") doSearch();
+  });
+});
+
+/* ── Helpers ─────────────────────────────────────────────────────────────── */
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+</script>
+
+</body>
+</html>

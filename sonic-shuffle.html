@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sonic Shuffle</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;900&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #050510; }
+    @keyframes drift1 { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(40px,-60px) scale(1.1)} 100%{transform:translate(-30px,40px) scale(0.95)} }
+    @keyframes drift2 { 0%{transform:translate(0,0)} 50%{transform:translate(-50px,40px) scale(1.05)} 100%{transform:translate(30px,-30px) scale(0.9)} }
+    @keyframes drift3 { 0%{transform:translate(0,0)} 50%{transform:translate(30px,50px) scale(1.08)} 100%{transform:translate(-40px,-20px)} }
+    @keyframes shimmer { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    .orb { position:fixed; border-radius:50%; filter:blur(130px); pointer-events:none; }
+    .orb1 { width:600px;height:600px;background:#7c3aed;opacity:0.16;top:-200px;left:-150px;animation:drift1 20s ease-in-out infinite alternate; }
+    .orb2 { width:500px;height:500px;background:#06b6d4;opacity:0.15;top:30%;right:-200px;animation:drift2 18s ease-in-out infinite alternate; }
+    .orb3 { width:400px;height:400px;background:#ec4899;opacity:0.14;bottom:-100px;left:20%;animation:drift3 22s ease-in-out infinite alternate; }
+    .content { position:relative;z-index:2;max-width:860px;margin:0 auto;padding:3rem 1.5rem 5rem; }
+    .badge { display:inline-flex;align-items:center;gap:6px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.4);border-radius:100px;padding:5px 14px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#a78bfa;margin-bottom:1.2rem; }
+    h1 { font-family:'Syne',sans-serif;font-size:clamp(3rem,10vw,6rem);font-weight:900;line-height:0.92;margin:0 0 1rem;letter-spacing:-0.03em;background:linear-gradient(135deg,#c4b5fd 0%,#67e8f9 40%,#f9a8d4 80%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:200% 200%;animation:shimmer 8s ease-in-out infinite; }
+    .tagline { color:#6b7280;font-size:0.82rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:300; }
+    .card { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:1.75rem;margin-bottom:1.25rem;backdrop-filter:blur(12px); }
+    .section-label { font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#6b7280;margin:0 0 0.75rem;font-weight:400; }
+    input { width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 18px;color:#e8e0ff;font-family:'DM Sans',sans-serif;font-size:0.95rem;outline:none;transition:all 0.25s;margin-bottom:0.85rem; }
+    input::placeholder { color:#374151; }
+    input:focus { border-color:rgba(167,139,250,0.6);background:rgba(167,139,250,0.07);box-shadow:0 0 0 3px rgba(167,139,250,0.12); }
+    .chips { display:flex;flex-wrap:wrap;gap:7px; }
+    .chip { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:100px;padding:5px 13px;font-size:12px;color:#6b7280;cursor:pointer;transition:all 0.2s;user-select:none;font-family:'DM Sans',sans-serif; }
+    .chip:hover { background:rgba(167,139,250,0.18);border-color:rgba(167,139,250,0.55);color:#c4b5fd;transform:translateY(-1px); }
+    .chip.active { background:rgba(167,139,250,0.2);border-color:rgba(167,139,250,0.7);color:#c4b5fd; }
+    .section-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem; }
+    .dice-btn { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:5px 11px;color:#9ca3af;font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:5px;user-select:none; }
+    .dice-btn:hover { background:rgba(167,139,250,0.15);border-color:rgba(167,139,250,0.5);color:#c4b5fd;transform:translateY(-1px); }
+    @keyframes roll { 0%{transform:rotate(0deg) scale(1)} 30%{transform:rotate(180deg) scale(1.4)} 70%{transform:rotate(320deg) scale(0.9)} 100%{transform:rotate(360deg) scale(1)} }
+    .rolling { animation:roll 0.45s ease; }
+    .gen-btn { width:100%;background:linear-gradient(135deg,#7c3aed,#0891b2);border:none;border-radius:14px;padding:16px;color:white;font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;letter-spacing:0.08em;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden; }
+    .gen-btn:disabled { opacity:0.35;cursor:not-allowed; }
+    .gen-btn:not(:disabled):hover { transform:translateY(-2px);box-shadow:0 8px 36px rgba(124,58,237,0.45);background:linear-gradient(135deg,#9333ea,#06b6d4,#ec4899); }
+    .spinner { animation:spin 1s linear infinite; }
+    .error { background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.3);border-radius:14px;padding:1rem 1.25rem;margin-top:1.5rem;color:#fca5a5;font-size:0.88rem; }
+    .results { margin-top:2.5rem;animation:fadeUp 0.4s ease; }
+    .tracks-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin-top:1rem; }
+    .track-card { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:all 0.25s; }
+    .track-card:hover { border-color:rgba(167,139,250,0.4);background:rgba(167,139,250,0.05); }
+    .track-top { display:flex;align-items:center;gap:12px; }
+    .album-art { width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#1a1a2e; }
+    .track-info { flex:1;min-width:0; }
+    .track-name { font-family:'Syne',sans-serif;font-weight:700;font-size:0.88rem;color:#e8e0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px; }
+    .track-artist { font-size:0.76rem;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .spotify-embed { border-radius:10px;overflow:hidden;width:100%;border:none;display:block; }
+    .empty { text-align:center;padding:5rem 2rem;border:1px dashed rgba(255,255,255,0.07);border-radius:24px;margin-top:2rem; }
+    .empty-icon { width:64px;height:64px;margin:0 auto 1.25rem;background:rgba(124,58,237,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center; }
+    .empty h3 { font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#374151;margin:0 0 0.4rem; }
+    .empty p { color:#374151;font-size:0.82rem; }
+        
+    /* Auth */
+    .auth-bar { display:flex;align-items:center;justify-content:flex-end;margin-bottom:2rem; }
+    .login-btn { display:inline-flex;align-items:center;gap:8px;background:#1db954;border:none;border-radius:100px;padding:9px 20px;color:#000;font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:0.05em;cursor:pointer;transition:all 0.2s;text-decoration:none; }
+    .login-btn:hover { background:#1ed760;transform:translateY(-1px);box-shadow:0 4px 20px rgba(29,185,84,0.4); }
+    .user-badge { display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:100px;padding:6px 14px 6px 6px; }
+    .user-avatar { width:28px;height:28px;border-radius:50%;object-fit:cover;background:#1a1a2e; }
+    .user-avatar-placeholder { width:28px;height:28px;border-radius:50%;background:rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;color:#c4b5fd;font-weight:700; }
+    .user-name { font-size:0.82rem;color:#e8e0ff;font-weight:400; }
+    .premium-badge { font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:2px 8px;border-radius:100px;font-weight:700; }
+    .premium-badge.premium { background:rgba(29,185,84,0.2);color:#1db954;border:1px solid rgba(29,185,84,0.4); }
+    .premium-badge.free { background:rgba(156,163,175,0.15);color:#9ca3af;border:1px solid rgba(156,163,175,0.2); }
+    .logout-btn { background:none;border:none;color:#4b5563;font-size:11px;cursor:pointer;padding:0 0 0 4px;transition:color 0.2s; }
+    .logout-btn:hover { color:#e8e0ff; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const BACKEND = "https://7325fcd7-bb4c-49f2-a2e6-86bd46b0966b-00-1k8sgrrgz9zji.janeway.replit.dev";
+const GENRES = ['Pop','EDM','Hip-Hop','Jazz','Metal','Classical','R&B','Indie','Lo-fi','Reggae','Punk','Soul'];
+const ARTISTS = ['Drake','Radiohead','Beyoncé','The Weeknd','Kendrick Lamar','Taylor Swift','Tame Impala','Frank Ocean'];
+
+const ALL_GENRES = [
+  'Pop','EDM','Hip-Hop','Jazz','Metal','Classical','R&B','Indie','Lo-fi','Reggae','Punk','Soul',
+  'Blues','Funk','Gospel','Grunge','Ambient','Techno','House','Drum & Bass','Afrobeats','K-Pop',
+  'Bossa Nova','Flamenco','Folk','Country','Ska','New Wave','Shoegaze','Trap','Acid Jazz','Alt-Rock',
+  'Avant-Garde','Baroque','Bebop','Bluegrass','Chillwave','Cumbia','Dark Wave','Death Metal',
+  'Disco','Downtempo','Dream Pop','Drone','Dub','Dubstep','Emo','Experimental','Free Jazz',
+  'Future Bass','Garage Rock','Grime','Hard Rock','Hardcore','Heavy Metal','House','Industrial',
+  'J-Pop','Jungle','Latin','Liquid DnB','Math Rock','Merengue','Minimal Techno','Modal Jazz',
+  'Neo-Soul','Noise','Nu-Jazz','Orchestral','Outlaw Country','Post-Punk','Post-Rock','Power Pop',
+  'Progressive Rock','Psychedelic','Psych-Folk','Quiet Storm','Ragtime','Rave','Rhumba','Rockabilly',
+  'Salsa','Samba','Smooth Jazz','Soft Rock','Space Rock','Speed Metal','Spiritual Jazz','Surf Rock',
+  'Swing','Synth-Pop','Tango','Tech House','Thrash Metal','Trip-Hop','Turntablism','UK Garage',
+  'Vaporwave','Witch House','World Music','Zydeco','Afro-Cuban','Glitch','Hyperpop','Phonk'
+];
+
+const ALL_ARTISTS = [
+  // 2000s–2020s
+  'Drake','Beyoncé','Taylor Swift','Kendrick Lamar','The Weeknd','Frank Ocean','Rihanna','Kanye West',
+  'Lana Del Rey','Tyler the Creator','Billie Eilish','Post Malone','Cardi B','Nicki Minaj','J. Cole',
+  'SZA','Childish Gambino','Ariana Grande','Dua Lipa','Doja Cat','Bad Bunny','Olivia Rodrigo',
+  'Harry Styles','Lil Nas X','Roddy Ricch','21 Savage','Travis Scott','Future','Young Thug','Gunna',
+  'Playboi Carti','Rico Nasty','Tierra Whack','Noname','Saba','Smino','JPEG Mafia','Freddie Gibbs',
+  'Madlib','Oddisee','Open Mike Eagle','Denzel Curry','JID','Dreamville','Cordae','Buddy',
+  'Sudan Archives','Little Simz','Sampa the Great','Arlo Parks','Wet Leg','beabadoobee','PinkPantheress',
+  'Charli XCX','Sophie','100 gecs','Bladee','Yung Lean','Bon Iver','Justin Vernon','Phoebe Bridgers',
+  'Lucy Dacus','Julien Baker','boygenius','Fleet Foxes','Iron & Wine','Sufjan Stevens','Joanna Newsom',
+  'Animal Collective','Dirty Projectors','Deerhunter','Beach House','Angel Olsen','Big Thief','Sharon Van Etten',
+  'Hand Habits','Adrianne Lenker','Waxahatchee','Snail Mail','Soccer Mommy','Japanese Breakfast',
+  'Mitski','Alex G','Car Seat Headrest','Courtney Barnett','Stella Donnelly','Aldous Harding',
+  // Indie/Alt/Rock 2000s
+  'Arcade Fire','The National','LCD Soundsystem','Vampire Weekend','Tame Impala','Radiohead',
+  'The Strokes','Yeah Yeah Yeahs','Interpol','Spoon','Wilco','Pavement','Built to Spill',
+  'Death Cab for Cutie','Modest Mouse','The Shins','Bright Eyes','Conor Oberst','Neon Indian',
+  'MGMT','Grizzly Bear','Beirut','Neutral Milk Hotel','Yo La Tengo','The War on Drugs',
+  'Kurt Vile','Dr. Dog','Real Estate','Woods','Woods','Ty Segall','Thee Oh Sees','Parquet Courts',
+  'Protomartyr','Preoccupations','Ought','Pile','Pinegrove','Hop Along','Hovvdy','illuminati hotties',
+  // Electronic
+  'Aphex Twin','Burial','Four Tet','Bonobo','Flying Lotus','Thundercat','Floating Points','Caribou',
+  'Squarepusher','Autechre','Boards of Canada','Arca','Oneohtrix Point Never','Holly Herndon',
+  'James Blake','Jon Hopkins','Nils Frahm','Max Richter','Nicolas Jaar','Machinedrum','Rustie',
+  'Kaytranada','Soulection','Mura Masa','Flume','Jamie xx','The xx','Mount Kimbie','Joy Orbison',
+  'Actress','Andy Stott','Vatican Shadow','Objekt','Blawan','Special Request','Pearson Sound',
+  'Loraine James','Iglooghost','Yves Tumor','Dean Blunt','Arca','Klein','serpentwithfeet',
+  // R&B / Soul / Neo-Soul
+  'Erykah Badu','D\'Angelo','Maxwell','Lauryn Hill','Alicia Keys','John Legend','H.E.R.','Jhene Aiko',
+  'Summer Walker','Kehlani','Daniel Caesar','Giveon','Brent Faiyaz','Lucky Daye','Musiq Soulchild',
+  'Ledisi','Anita Baker','Jill Scott','India.Arie','Tweet','Floetry','Anthony Hamilton',
+  'Leon Bridges','Gary Clark Jr.','Robert Glasper','Terrace Martin','Bilal','Phonte','Little Dragon',
+  // Jazz
+  'Miles Davis','John Coltrane','Thelonious Monk','Charles Mingus','Bill Evans','Herbie Hancock',
+  'Wayne Shorter','Ornette Coleman','Cecil Taylor','Sun Ra','Alice Coltrane','Pharoah Sanders',
+  'McCoy Tyner','Elvin Jones','Art Blakey','Sonny Rollins','Dexter Gordon','Lee Morgan',
+  'Clifford Brown','Kenny Dorham','Horace Silver','Jimmy Smith','Wes Montgomery','Joe Pass',
+  'Pat Metheny','Keith Jarrett','Chick Corea','Ron Carter','Tony Williams','Jack DeJohnette',
+  'Kamasi Washington','Makaya McCraven','Nubya Garcia','Shabaka Hutchings','Sons of Kemet',
+  'GoGo Penguin','Ezra Collective','Moses Boyd','Yussef Dayes','Tom Misch','Alfa Mist',
+  // Hip-Hop classics
+  'Nas','Jay-Z','The Notorious B.I.G.','2Pac','Wu-Tang Clan','Rakim','Big Daddy Kane','KRS-One',
+  'Public Enemy','De La Soul','A Tribe Called Quest','Gang Starr','Pete Rock','DJ Premier',
+  'Large Professor','Q-Tip','Phife Dawg','Common','Talib Kweli','Mos Def','Black Star',
+  'MF DOOM','Ghostface Killah','Raekwon','GZA','Method Man','Redman','DMX','Busta Rhymes',
+  'Lil Wayne','Eminem','Outkast','Andre 3000','Big Boi','Goodie Mob','Scarface','UGK',
+  'Ice Cube','Dr. Dre','Snoop Dogg','Warren G','Nate Dogg','Too Short','E-40','Mac Dre',
+  // Rock / Classic Rock
+  'The Beatles','The Rolling Stones','Led Zeppelin','Pink Floyd','David Bowie','Lou Reed',
+  'Velvet Underground','The Doors','Jimi Hendrix','Janis Joplin','Jefferson Airplane',
+  'Grateful Dead','Neil Young','Joni Mitchell','Bob Dylan','Leonard Cohen','Tom Waits',
+  'Nick Cave','PJ Harvey','Cat Power','Mark Lanegan','Kurt Cobain','Nirvana','Soundgarden',
+  'Alice in Chains','Pearl Jam','Smashing Pumpkins','Nine Inch Nails','Marilyn Manson',
+  'Tool','Rage Against the Machine','System of a Down','Queens of the Stone Age','Mastodon',
+  'The Cure','Depeche Mode','New Order','Joy Division','Bauhaus','Siouxsie','The Smiths',
+  'Morrissey','Johnny Marr','Wire','Gang of Four','Magazine','Television','Talking Heads',
+  'Blondie','Patti Smith','Television','Devo','Pere Ubu','The Fall','Mark E. Smith',
+  // Pop / Mainstream
+  'Michael Jackson','Prince','Madonna','Bruce Springsteen','Elton John','Stevie Wonder',
+  'Marvin Gaye','Diana Ross','Aretha Franklin','Whitney Houston','Janet Jackson','Tina Turner',
+  'James Brown','Sly & The Family Stone','Parliament-Funkadelic','Rick James','Luther Vandross',
+  'Al Green','Otis Redding','Sam Cooke','Ray Charles','Fats Domino','Chuck Berry','Little Richard',
+  'Elvis Presley','Roy Orbison','Johnny Cash','Willie Nelson','Dolly Parton','Loretta Lynn',
+  // World / International
+  'Fela Kuti','Miriam Makeba','Hugh Masekela','Youssou Ndour','Cesaria Evora','Caetano Veloso',
+  'Gilberto Gil','Jorge Ben Jor','João Gilberto','Astrud Gilberto','Hermeto Pascoal','Buena Vista Social Club',
+  'Ibrahim Ferrer','Compay Segundo','Celia Cruz','Tito Puente','Eddie Palmieri','Ruben Blades',
+  'Carlos Santana','Los Lobos','Café Tacvba','Gustavo Cerati','Soda Stereo','Shakira',
+  'Stromae','Christine and the Queens','Air','Daft Punk','Justice','Moderat','Trentemøller',
+  'Sigur Ros','Olafur Arnalds','Johann Johannsson','Nils Frahm','Max Richter','Ryuichi Sakamoto',
+  'Haruomi Hosono','Yellow Magic Orchestra','Fishmans','Cornelius','Perfume','Hiatus Kaiyote'
+];
+
+function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+function pickRandom(pool, n) { return shuffle(pool).slice(0, n); }
+
+function toggle(value, str, setStr) {
+  const parts = str.split(',').map(s=>s.trim()).filter(Boolean);
+  const idx = parts.findIndex(v=>v.toLowerCase()===value.toLowerCase());
+  if (idx > -1) parts.splice(idx,1); else parts.push(value);
+  setStr(parts.join(', '));
+}
+function active(value, str) {
+  return str.split(',').map(s=>s.trim().toLowerCase()).includes(value.toLowerCase());
+}
+
+const PlayIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+    <polygon points="5,3 19,12 5,21"/>
+  </svg>
+);
+
+const SpotifyIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+  </svg>
+);
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [genres, setGenres] = useState('');
+  const [artists, setArtists] = useState('');
+  const [tracks, setTracks] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [rollingGenre, setRollingGenre] = useState(false);
+  const [rollingArtist, setRollingArtist] = useState(false);
+  const [visibleGenres, setVisibleGenres] = useState(GENRES);
+  const [visibleArtists, setVisibleArtists] = useState(ARTISTS);
+
+  function rollGenres() {
+    setRollingGenre(true);
+    setTimeout(() => {
+      setVisibleGenres(pickRandom(ALL_GENRES, 12));
+      setRollingGenre(false);
+    }, 450);
+  }
+  function rollArtists() {
+    setRollingArtist(true);
+    setTimeout(() => {
+      setVisibleArtists(pickRandom(ALL_ARTISTS, 8));
+      setRollingArtist(false);
+    }, 450);
+  }
+
+  // Check for access_token in URL on load
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('access_token');
+    const authError = params.get('auth_error');
+    if (token) {
+      localStorage.setItem('spotify_token', token);
+      window.history.replaceState({}, '', window.location.pathname);
+      fetchUser(token);
+    } else if (authError) {
+      console.error('Auth error:', authError);
+      window.history.replaceState({}, '', window.location.pathname);
+    } else {
+      const saved = localStorage.getItem('spotify_token');
+      if (saved) fetchUser(saved);
+    }
+  }, []);
+
+  async function fetchUser(token) {
+    setAuthLoading(true);
+    try {
+      const res = await fetch(`${BACKEND}/auth/me`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Invalid token');
+      const data = await res.json();
+      setUser({ ...data, token });
+    } catch (e) {
+      localStorage.removeItem('spotify_token');
+      setUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('spotify_token');
+    setUser(null);
+  }
+
+  const canGo = (genres.trim() || artists.trim()) && !loading;
+
+  async function generate() {
+    if (!canGo) return;
+    setLoading(true); setError(null);
+    try {
+      const p = new URLSearchParams();
+      if (genres.trim()) p.append('genres', genres.trim());
+      if (artists.trim()) p.append('artists', artists.trim());
+      const r = await fetch(`${BACKEND}/api/recommendations?${p}`);
+      if (!r.ok) throw new Error(`Server error ${r.status}`);
+      setTracks(await r.json());
+    } catch(e) { setError(e.message); }
+    finally { setLoading(false); }
+  }
+
+  const previewCount = tracks.filter(t => t.preview_url).length;
+
+  return (
+    <div style={{minHeight:'100vh',color:'#e8e0ff',fontFamily:"'DM Sans',sans-serif"}}>
+      <div className="orb orb1"/><div className="orb orb2"/><div className="orb orb3"/>
+      <div className="content">
+
+        {/* Auth Bar */}
+        <div className="auth-bar">
+          {authLoading ? (
+            <span style={{color:'#4b5563',fontSize:'0.8rem'}}>Connecting...</span>
+          ) : user ? (
+            <div className="user-badge">
+              {user.image
+                ? <img className="user-avatar" src={user.image} alt=""/>
+                : <div className="user-avatar-placeholder">{user.name?.[0]?.toUpperCase()||'?'}</div>
+              }
+              <span className="user-name">{user.name}</span>
+              <span className={`premium-badge ${user.product === 'premium' ? 'premium' : 'free'}`}>
+                {user.product === 'premium' ? '✦ Premium' : 'Free'}
+              </span>
+              <button className="logout-btn" onClick={logout}>✕</button>
+            </div>
+          ) : (
+            <a className="login-btn" href={`${BACKEND}/auth/login`}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+              Login with Spotify
+            </a>
+          )}
+        </div>
+
+        {/* Header */}
+        <div style={{textAlign:'center',marginBottom:'3.5rem'}}>
+          <div className="badge">✦ AI-Powered Music Discovery</div>
+          <h1>SONIC<br/>SHUFFLE</h1>
+          <p className="tagline">The right music from all the 'wrong' places.</p>
+        </div>
+
+        {/* Genres */}
+        <div className="card">
+          <div className="section-header">
+            <p className="section-label" style={{margin:0}}>Genres</p>
+            <button className="dice-btn" onClick={rollGenres}>
+              <span className={rollingGenre ? 'rolling' : ''} style={{display:'inline-block',fontSize:14}}>🎲</span>
+              Randomize
+            </button>
+          </div>
+          <input placeholder="e.g. Pop, EDM, Hip-Hop" value={genres}
+            onChange={e=>setGenres(e.target.value)} onKeyDown={e=>e.key==='Enter'&&generate()}/>
+          <div className="chips">
+            {visibleGenres.map(g=><span key={g} className={`chip${active(g,genres)?' active':''}`}
+              onClick={()=>toggle(g,genres,setGenres)}>{g}</span>)}
+          </div>
+        </div>
+
+        {/* Artists */}
+        <div className="card">
+          <div className="section-header">
+            <p className="section-label" style={{margin:0}}>Artists</p>
+            <button className="dice-btn" onClick={rollArtists}>
+              <span className={rollingArtist ? 'rolling' : ''} style={{display:'inline-block',fontSize:14}}>🎲</span>
+              Randomize
+            </button>
+          </div>
+          <input placeholder="e.g. Drake, Billie Eilish, Radiohead" value={artists}
+            onChange={e=>setArtists(e.target.value)} onKeyDown={e=>e.key==='Enter'&&generate()}/>
+          <div className="chips">
+            {visibleArtists.map(a=><span key={a} className={`chip${active(a,artists)?' active':''}`}
+              onClick={()=>toggle(a,artists,setArtists)}>{a}</span>)}
+          </div>
+        </div>
+
+        {/* Button */}
+        <button className="gen-btn" onClick={generate} disabled={!canGo}>
+          {loading
+            ? <><svg className="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Generating...</>
+            : <>✦ GENERATE ANTITHESIS</>}
+        </button>
+
+        {/* Error */}
+        {error && <div className="error">⚠ {error}</div>}
+
+        {/* Results */}
+        {tracks.length > 0 && (
+          <div className="results">
+            <p className="section-label">{tracks.length} tracks — your musical antithesis</p>
+
+            <div className="tracks-grid">
+              {tracks.map((t,i)=>(
+                <div key={i} className="track-card">
+                  <div className="track-top">
+                    <img className="album-art" src={t.album?.images?.[0]?.url||''} alt=""
+                      onError={e=>e.target.style.visibility='hidden'}/>
+                    <div className="track-info">
+                      <div className="track-name">{t.name}</div>
+                      <div className="track-artist">{t.artists?.[0]?.name}</div>
+                    </div>
+                  </div>
+                  <iframe
+                    className="spotify-embed"
+                    src={`https://open.spotify.com/embed/track/${t.id}?utm_source=generator&theme=0`}
+                    height="80"
+                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    loading="lazy"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Empty */}
+        {!loading && !error && tracks.length === 0 && (
+          <div className="empty">
+            <div className="empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4c1d95" strokeWidth="2">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+            <h3>Your antithesis awaits</h3>
+            <p>Select genres or artists above and hit generate</p>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
